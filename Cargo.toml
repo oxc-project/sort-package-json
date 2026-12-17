@@ -58,9 +58,6 @@ insta = "1.41"
 name = "sort"
 harness = false
 
-[features]
-codspeed = ["criterion2/codspeed"]
-
 [profile.release]
 # Configurations explicitly listed here for clarity.
 # Using the best options for performance.

@@ -8,7 +8,6 @@
 [![MIT licensed][license-badge]][license-url]
 [![Build Status][ci-badge]][ci-url]
 [![Code Coverage][code-coverage-badge]][code-coverage-url]
-[![CodSpeed Badge][codspeed-badge]][codspeed-url]
 [![Discord chat][discord-badge]][discord-url]
 
 </div>
@@ -242,8 +241,6 @@ MIT
 [ci-url]: https://github.com/oxc-project/sort-package-json/actions/workflows/ci.yml?query=event%3Apush+branch%3Amain
 [code-coverage-badge]: https://codecov.io/github/oxc-project/sort-package-json/branch/main/graph/badge.svg
 [code-coverage-url]: https://codecov.io/gh/oxc-project/sort-package-json
-[codspeed-badge]: https://img.shields.io/endpoint?url=https://codspeed.io/badge.json
-[codspeed-url]: https://codspeed.io/oxc-project/sort-package-json
 [crates-badge]: https://img.shields.io/crates/d/sort-package-json?label=crates.io
 [crates-url]: https://crates.io/crates/sort-package-json
 [docs-badge]: https://img.shields.io/docsrs/sort-package-json

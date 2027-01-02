@@ -9,6 +9,7 @@ on:
     paths:
       - "**/*.rs"
       - "Cargo.lock"
+      - "rust-toolchain.toml"
       - ".github/workflows/benchmark.yml"
   push:
     branches:
@@ -16,6 +17,7 @@ on:
     paths:
       - "**/*.rs"
       - "Cargo.lock"
+      - "rust-toolchain.toml"
       - ".github/workflows/benchmark.yml"
 
 concurrency:
@@ -23,26 +25,32 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  benchmark:
-    name: Benchmark
-    runs-on: ubuntu-latest
+  seabed:
+    name: Seabed
+    runs-on: ubuntu-24.04
     permissions:
-      id-token: write
+      contents: read
+      id-token: write # Authenticates the Seabed upload.
     steps:
       - uses: taiki-e/checkout-action@7d1e50e93dc4fb3bba58f85018fadf77898aee8b # v1.4.2
 
       - uses: oxc-project/setup-rust@3d6fb132fbe7cdcb66bf8ec193911c2945369d12 # v1.0.17
         with:
-          cache-key: benchmark
+          cache-key: seabed
           save-cache: ${{ github.ref_name == 'main' }}
-          tools: cargo-codspeed
 
-      - name: Build benchmark
-        run: cargo codspeed build --features codspeed
+      - name: Build benchmarks
+        id: build
+        shell: bash
+        run: |
+          # criterion2's `callgrind` feature marks each benchmark's routine, so Seabed counts only the routine.
+          benches=$(cargo build --release --benches --features criterion2/callgrind --message-format=json \
+            | jq -r 'select(.reason == "compiler-artifact" and .target.kind == ["bench"]) | .executable')
+          [[ -n $benches ]]
+          { echo 'benches<<EOF'; echo "$benches"; echo 'EOF'; } >> "$GITHUB_OUTPUT"
 
-      - name: Run benchmark
-        uses: CodSpeedHQ/action@373d6868929f444bc08d901fd0eb0ad52a8875ea # v5.2.1
-        timeout-minutes: 15
+      - name: Measure with Seabed
+        uses: oxc-project/seabed/actions/criterion@e8d7d26903d4ddd5146af05fa7adb3f4125132e8
         with:
-          mode: simulation
-          run: cargo codspeed run
+          benchmarks: ${{ steps.build.outputs.benches }}
+          tools: inscount valgrind memory size

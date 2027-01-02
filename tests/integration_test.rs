@@ -1,5 +1,5 @@
 use serde_json::Value;
-use sort_package_json::{SortOptions, sort_package_json_with_options};
+use sort_package_json::{Indent, SortOptions, sort_package_json_with_options};
 use std::fs;
 
 fn sort(s: &str) -> String {
@@ -119,5 +119,90 @@ fn test_json_representation_edge_cases() {
     assert_eq!(
         compact,
         r#"{"name":"pkg","version":"last","description":"line\na","nested":{"duplicate":2},"number":10.0}"#
+    );
+}
+
+#[test]
+fn test_custom_indent_tab() {
+    let input = r#"{"version":"1.0.0","name":"example"}"#;
+    let result =
+        sort_package_json_with_options(input, &SortOptions::new().with_indent(Indent::Tab))
+            .unwrap();
+    assert_eq!(result, "{\n\t\"name\": \"example\",\n\t\"version\": \"1.0.0\"\n}\n");
+}
+
+#[test]
+fn test_custom_indent_four_spaces() {
+    let input = r#"{"version":"1.0.0","name":"example"}"#;
+    let result =
+        sort_package_json_with_options(input, &SortOptions::new().with_indent(Indent::Spaces(4)))
+            .unwrap();
+    assert_eq!(result, "{\n    \"name\": \"example\",\n    \"version\": \"1.0.0\"\n}\n");
+}
+
+#[test]
+fn test_custom_indent_nested() {
+    let input = r#"{"dependencies":{"b":"2","a":"1"},"name":"pkg"}"#;
+    let result =
+        sort_package_json_with_options(input, &SortOptions::new().with_indent(Indent::Tab))
+            .unwrap();
+    assert_eq!(
+        result,
+        "{\n\t\"name\": \"pkg\",\n\t\"dependencies\": {\n\t\t\"a\": \"1\",\n\t\t\"b\": \"2\"\n\t}\n}\n"
+    );
+}
+
+#[test]
+fn test_custom_indent_default_unchanged() {
+    let input = r#"{"version":"1.0.0","name":"example"}"#;
+    let with_default = sort_package_json_with_options(input, &SortOptions::new()).unwrap();
+    let with_explicit =
+        sort_package_json_with_options(input, &SortOptions::new().with_indent(Indent::Spaces(2)))
+            .unwrap();
+    assert_eq!(with_default, with_explicit);
+}
+
+#[test]
+fn test_custom_indent_ignored_when_not_pretty() {
+    let input = r#"{"version":"1.0.0","name":"example"}"#;
+    let result = sort_package_json_with_options(
+        input,
+        &SortOptions::new().with_pretty(false).with_indent(Indent::Tab),
+    )
+    .unwrap();
+    assert_eq!(result, r#"{"name":"example","version":"1.0.0"}"#);
+}
+
+#[test]
+fn test_custom_indent_space_width_bounds() {
+    let input = r#"{"name":"example"}"#;
+    for width in [0, 1, u8::MAX] {
+        let options = SortOptions::new().with_indent(Indent::Spaces(width));
+        let result = sort_package_json_with_options(input, &options).unwrap();
+        let indent = " ".repeat(usize::from(width));
+        assert_eq!(result, format!("{{\n{indent}\"name\": \"example\"\n}}\n"));
+    }
+}
+
+#[test]
+fn test_options_are_const_and_copy() {
+    const OPTIONS: SortOptions =
+        SortOptions::new().with_pretty(true).with_sort_scripts(true).with_indent(Indent::Tab);
+
+    let input = r#"{"scripts":{"test":"vitest","build":"tsup"}}"#;
+    let expected =
+        "{\n\t\"scripts\": {\n\t\t\"build\": \"tsup\",\n\t\t\"test\": \"vitest\"\n\t}\n}\n";
+
+    let original = OPTIONS;
+    let copy = original;
+    let compact = original.with_pretty(false);
+
+    // `original` stays usable after being copied and after a by-value builder call.
+    assert_eq!(original, copy);
+    assert_eq!(sort_package_json_with_options(input, &original).unwrap(), expected);
+    assert_eq!(sort_package_json_with_options(input, &copy).unwrap(), expected);
+    assert_eq!(
+        sort_package_json_with_options(input, &compact).unwrap(),
+        r#"{"scripts":{"build":"tsup","test":"vitest"}}"#
     );
 }

@@ -21,47 +21,71 @@ use value::{Object, Value};
 /// UTF-8 BOM (`U+FEFF`).
 const BOM_STR: &str = "\u{FEFF}";
 
+/// Indentation used for each nesting level of pretty-printed JSON.
+#[derive(Debug, Clone, Copy, Eq, PartialEq)]
+pub enum Indent {
+    /// One tab per level.
+    Tab,
+    /// The given number of spaces per level.
+    Spaces(u8),
+}
+
+impl Indent {
+    const fn as_bytes(self) -> &'static [u8] {
+        const SPACES: &[u8] = &[b' '; u8::MAX as usize];
+        match self {
+            Self::Tab => b"\t",
+            Self::Spaces(width) => SPACES.split_at(width as usize).0,
+        }
+    }
+}
+
+impl Default for Indent {
+    /// Two spaces.
+    fn default() -> Self {
+        Self::Spaces(2)
+    }
+}
+
 /// Options for controlling JSON formatting when sorting.
-#[derive(Debug, Clone, Eq, PartialEq)]
+#[derive(Debug, Clone, Copy, Eq, PartialEq)]
 #[non_exhaustive]
 pub struct SortOptions {
     /// Whether to pretty-print the output JSON.
     pub pretty: bool,
     /// Whether to sort the scripts field alphabetically.
     pub sort_scripts: bool,
-    /// Indentation string used when pretty-printing (e.g. `"  "`, `"\t"`, `"    "`).
+    /// Indentation of pretty-printed output. Defaults to two spaces.
     ///
-    /// Defaults to two spaces. Only meaningful when [`pretty`](Self::pretty) is `true`.
-    pub indent: String,
+    /// Has no effect when [`pretty`](Self::pretty) is `false`.
+    pub indent: Indent,
 }
 
 impl SortOptions {
     /// Creates options with the default behavior.
     #[must_use]
-    pub fn new() -> Self {
-        Self { pretty: true, sort_scripts: false, indent: "  ".to_string() }
+    pub const fn new() -> Self {
+        Self { pretty: true, sort_scripts: false, indent: Indent::Spaces(2) }
     }
 
     /// Sets whether the output is pretty-printed.
     #[must_use]
-    pub fn with_pretty(mut self, pretty: bool) -> Self {
+    pub const fn with_pretty(mut self, pretty: bool) -> Self {
         self.pretty = pretty;
         self
     }
 
     /// Sets whether the `scripts`, `betterScripts`, and `wireit` fields are sorted.
     #[must_use]
-    pub fn with_sort_scripts(mut self, sort_scripts: bool) -> Self {
+    pub const fn with_sort_scripts(mut self, sort_scripts: bool) -> Self {
         self.sort_scripts = sort_scripts;
         self
     }
 
-    /// Sets the indentation string used when pretty-printing.
-    ///
-    /// Common values: `"  "` (two spaces, the default), `"\t"` (tab), `"    "` (four spaces).
+    /// Sets the indentation of pretty-printed output.
     #[must_use]
-    pub fn with_indent<S: Into<String>>(mut self, indent: S) -> Self {
-        self.indent = indent.into();
+    pub const fn with_indent(mut self, indent: Indent) -> Self {
+        self.indent = indent;
         self
     }
 }
@@ -114,9 +138,9 @@ pub fn sort_package_json_with_options(
     } else {
         serde_json::to_writer(&mut buf, &sorted)?;
     }
-    // SAFETY: `serde_json::to_writer{,_pretty}` are contractually required to emit valid
-    // UTF-8 (this is also what `serde_json::to_string_pretty` itself relies on). The BOM
-    // bytes and the trailing `\n` are also valid UTF-8.
+    // SAFETY: `serde_json` emits valid UTF-8 (this is also what `serde_json::to_string_pretty`
+    // itself relies on) as long as the indentation is valid UTF-8, and `Indent` only yields
+    // ASCII tabs or spaces. The BOM bytes and the trailing `\n` are also valid UTF-8.
     Ok(unsafe { String::from_utf8_unchecked(buf) })
 }
 

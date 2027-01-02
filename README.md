@@ -57,6 +57,16 @@ let options = SortOptions::new().with_pretty(false).with_sort_scripts(true);
 let sorted = sort_package_json_with_options(contents, &options).expect("valid package.json");
 ```
 
+Pretty-printed output is indented with two spaces by default. Use `with_indent` for tabs or another number of spaces:
+
+```rust
+use sort_package_json::{sort_package_json_with_options, Indent, SortOptions};
+
+let contents = r#"{"version":"1.0.0","name":"example"}"#;
+let options = SortOptions::new().with_indent(Indent::Tab); // or `Indent::Spaces(4)`
+let sorted = sort_package_json_with_options(contents, &options).expect("valid package.json");
+```
+
 ### Running the Example
 
 To test on a repository, run the included example which recursively finds and sorts all `package.json` files:

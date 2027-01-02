@@ -200,6 +200,10 @@ Fields are sorted into 12 logical groups, followed by unknown fields alphabetica
 }
 ```
 
+### Dependency Order
+
+Dependencies are sorted by name in plain byte order, the same as yarn and pnpm. npm uses a locale-aware order that puts `_` before `-`, so the two can differ. For example, `@types/eslint-plugin-security` comes before `@types/eslint__js` here, but after it with npm. Supporting npm's order is not planned.
+
 ## Why Not simd-json?
 
 We use serde_json instead of [simd-json](https://github.com/simd-lite/simd-json) because:

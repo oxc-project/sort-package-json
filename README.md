@@ -202,7 +202,7 @@ Fields are sorted into 12 logical groups, followed by unknown fields alphabetica
 
 ### Dependency Order
 
-Dependencies are sorted by name in plain byte order, the same as yarn and pnpm. npm uses a locale-aware order that puts `_` before `-`, so the two can differ. For example, `@types/eslint-plugin-security` comes before `@types/eslint__js` here, but after it with npm. Supporting npm's order is not planned.
+Dependencies are sorted by name in plain byte order. yarn and pnpm also use a plain string sort, so the order matches theirs, except that they write whole-number names such as `2` and `10` first, in numeric order, because JavaScript objects do. npm uses a locale-aware order that puts `_` before `-`, so its order can differ from ours. For example, `@types/eslint-plugin-security` comes before `@types/eslint__js` here, but after it with npm. Supporting npm's order is not planned.
 
 ## Why Not simd-json?
 
